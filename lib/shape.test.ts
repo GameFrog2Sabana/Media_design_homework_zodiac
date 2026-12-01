@@ -198,7 +198,7 @@ describe("suggestLineStyle", () => {
 
   it("offers shape-derived name hints", () => {
     const analysis = analyzeShape(horizontal, [], 1);
-    expect(shapeNameHints(analysis)).toContain("帆");
+    expect(shapeNameHints(analysis)).toContain("旅人");
     expect(shapeNameHints(analysis).length).toBeGreaterThan(0);
   });
 
@@ -234,7 +234,7 @@ describe("suggestLineStyle", () => {
       1,
     );
     const cycleHints = shapeNameHints(cycle);
-    expect(cycleHints).toContain("冠");
+    expect(cycleHints).toContain("梟");
     expect(cycleHints).not.toContain("環");
   });
 });

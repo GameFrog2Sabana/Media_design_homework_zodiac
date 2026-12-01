@@ -74,12 +74,14 @@ describe("buildPrompt", () => {
       [2, 3],
     ]);
 
-    expect(text).toContain("動物・植物・自然物・道具");
+    expect(text).toContain("人物または動物");
     expect(text).toContain("図形の構造を表す語をそのまま名前にしない");
     expect(text).toContain("枝分かれなら鹿の角");
     expect(text).toContain("【命名の見立て】");
-    expect(text).toContain("名前の着想候補（動物・植物・自然物・道具");
+    expect(text).toContain("名前の着想候補（人物・動物");
     expect(text).toContain("灯待ちの狐座");
+    expect(text).toContain('"figureKind"');
+    expect(text).toContain('"figurePose"');
   });
 
   it("asks for graph-derived engraving instead of a fixed motif", () => {

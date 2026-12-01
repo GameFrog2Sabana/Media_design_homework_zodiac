@@ -27,11 +27,44 @@ export type FigureEdge = [number, number];
  */
 export type LineStyle = "flowing" | "hard" | "radial" | "delicate";
 
+/** A person or animal the constellation is seen to depict. */
+export type FigureKind =
+  | "human"
+  | "deer"
+  | "fox"
+  | "wolf"
+  | "cat"
+  | "bear"
+  | "rabbit"
+  | "horse"
+  | "owl"
+  | "bird"
+  | "whale"
+  | "fish"
+  | "dragon"
+  | "serpent";
+
+/** How the figure moves through the star graph. */
+export type FigurePose =
+  | "standing"
+  | "walking"
+  | "running"
+  | "leaping"
+  | "flying"
+  | "swimming"
+  | "perched"
+  | "curled"
+  | "reaching";
+
 export interface ConstellationResult {
   name: string;
   reading: string;
   /** A free-form concrete subject, e.g. 「灯台を守る若い鯨」. */
   subject: string;
+  /** The person or animal drawn around the star graph. */
+  figureKind: FigureKind;
+  /** The pose that follows the drawing's dominant gesture. */
+  figurePose: FigurePose;
   /** The engraved-line character chosen for this figure. */
   lineStyle: LineStyle;
   paletteId: string;

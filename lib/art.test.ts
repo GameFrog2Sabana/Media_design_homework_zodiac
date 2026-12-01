@@ -52,6 +52,60 @@ describe("layoutStarMap", () => {
     expect(a).toEqual(b);
   });
 
+  it("builds a figure layer and honors the chosen kind and pose", () => {
+    const layout = layoutStarMap(
+      wide,
+      1.6,
+      box,
+      "figure",
+      [
+        [0, 1],
+        [1, 2],
+      ],
+      "flowing",
+      "deer",
+      "standing",
+    );
+    expect(layout.figure.kind).toBe("deer");
+    expect(layout.figure.pose).toBe("standing");
+    expect(layout.figure.marks.length).toBeGreaterThan(8);
+    expect(layout.figure.marks.some((mark) => mark.role === "outline")).toBe(
+      true,
+    );
+  });
+
+  it("derives a figure for legacy drawings without figure fields", () => {
+    const layout = layoutStarMap(wide, 1.6, box, "legacy", [[0, 1]], "flowing");
+    expect(layout.figure.kind).toBeTruthy();
+    expect(layout.figure.pose).toBeTruthy();
+    expect(layout.figure.marks.length).toBeGreaterThan(0);
+  });
+
+  it("keeps the figure engraving inside the artwork frame", () => {
+    const layout = layoutStarMap(
+      wide,
+      1.6,
+      box,
+      "figure-frame",
+      [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+        [3, 4],
+      ],
+      "flowing",
+      "dragon",
+      "flying",
+    );
+    for (const mark of layout.figure.marks) {
+      const numbers = mark.d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+      for (const value of numbers) {
+        expect(value).toBeGreaterThanOrEqual(0);
+        expect(value).toBeLessThanOrEqual(360);
+      }
+    }
+  });
+
   it("keeps decorations inside the artwork frame", () => {
     const layout = layoutStarMap(
       wide,

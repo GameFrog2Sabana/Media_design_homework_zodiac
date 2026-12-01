@@ -1,6 +1,15 @@
 import { normalizeEdgePairs } from "./edges";
+import {
+  buildFigureLayer,
+  isFigureKind,
+  isFigurePose,
+  suggestFigureKind,
+  suggestFigurePose,
+  type FigureLayer,
+} from "./figure";
 import { hashString, mulberry32 } from "./geometry";
 import { DEFAULT_LINE_STYLE, isLineStyle } from "./lineStyle";
+import { analyzeShape } from "./shape";
 import type { FigureEdge, LineStyle, Point } from "./types";
 
 const EPSILON = 1e-9;
@@ -48,6 +57,8 @@ export interface ArtLayout {
   /** Deterministic decoration seed. */
   seed: number;
   engraving: Engraving;
+  /** The person or animal drawn around the graph, in art coordinates. */
+  figure: FigureLayer;
 }
 
 interface EngravingProfile {
@@ -901,6 +912,8 @@ export function layoutStarMap(
   seedKey = "",
   figureEdges: FigureEdge[] = [],
   lineStyle: unknown = DEFAULT_LINE_STYLE,
+  figureKind?: unknown,
+  figurePose?: unknown,
 ): ArtLayout {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const inner = Math.max(1, box.size - box.padding * 2);
@@ -937,6 +950,30 @@ export function layoutStarMap(
     seed,
   );
 
+  const analysis = analyzeShape(stars, figureEdges, safeAspect);
+  const resolvedKind = isFigureKind(figureKind)
+    ? figureKind
+    : suggestFigureKind(analysis, mulberry32(seed ^ 0x9e3779b9));
+  const resolvedPose = isFigurePose(figurePose)
+    ? figurePose
+    : suggestFigurePose(
+        analysis,
+        resolvedKind,
+        mulberry32(seed ^ 0x85ebca6b),
+      );
+  const figure = buildFigureLayer({
+    points,
+    edges: figureEdges,
+    kind: resolvedKind,
+    pose: resolvedPose,
+    seed: seedKey || String(seed),
+    bounds: {
+      x: box.x + box.padding,
+      y: box.y + box.padding,
+      size: inner,
+    },
+  });
+
   return {
     points,
     chartCenter,
@@ -944,6 +981,7 @@ export function layoutStarMap(
     isolated: engraving.isolated,
     seed,
     engraving,
+    figure,
   };
 }
 

@@ -4,6 +4,7 @@ import {
   sameEdgeSet,
 } from "./edges";
 import { buildFallback } from "./fallback";
+import { hasCharacterWord, isFigureKind, isFigurePose } from "./figure";
 import { isLineStyle } from "./lineStyle";
 import { PALETTE_IDS } from "./palettes";
 import { analyzeShape } from "./shape";
@@ -209,6 +210,7 @@ export function isAcceptableName(name: string): boolean {
   if (normalized.length === 0 || REAL_CONSTELLATIONS.has(normalized)) {
     return false;
   }
+  if (!hasCharacterWord(normalized)) return false;
   return !STRUCTURAL_NAME_ENDINGS.some((ending) =>
     normalized.endsWith(ending),
   );
@@ -357,6 +359,16 @@ export function coerceConstellationResult(
     : fallback.lineStyle;
   if (!isLineStyle(source.lineStyle)) rejectedFields.push("lineStyle");
 
+  const figureKind = isFigureKind(source.figureKind)
+    ? source.figureKind
+    : fallback.figureKind;
+  if (!isFigureKind(source.figureKind)) rejectedFields.push("figureKind");
+
+  const figurePose = isFigurePose(source.figurePose)
+    ? source.figurePose
+    : fallback.figurePose;
+  if (!isFigurePose(source.figurePose)) rejectedFields.push("figurePose");
+
   let paletteId =
     typeof source.paletteId === "string" && PALETTE_IDS.includes(source.paletteId)
       ? source.paletteId
@@ -479,6 +491,8 @@ export function coerceConstellationResult(
       name,
       reading,
       subject,
+      figureKind,
+      figurePose,
       lineStyle,
       paletteId,
       epithet,

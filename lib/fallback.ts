@@ -3,6 +3,7 @@ import {
   normalizeEdgePairs,
   type SketchTopology,
 } from "./edges";
+import { suggestFigurePose } from "./figure";
 import { hashString, mulberry32 } from "./geometry";
 import {
   analyzeShape,
@@ -13,6 +14,7 @@ import { PALETTE_IDS } from "./palettes";
 import type {
   ConstellationResult,
   FigureEdge,
+  FigureKind,
   LineStyle,
   Point,
 } from "./types";
@@ -124,7 +126,7 @@ const EPITHETS = [
 const QUALITIES = ["静謐", "遠景", "灯火", "潮", "余白", "気配", "夜想", "航路"];
 
 interface SubjectNoun {
-  /** Short noun used in the generated name. */
+  /** Short character noun used in the generated name. */
   text: string;
   kana: string;
   /** A concrete, free-form subject handed to the figure renderer. */
@@ -132,358 +134,210 @@ interface SubjectNoun {
   paletteId: string;
   /** Theme words that make this noun a natural fit. */
   words: string[];
+  /** The person or animal the artwork should depict. */
+  figureKind: FigureKind;
 }
 
 const SUBJECT_NOUNS: SubjectNoun[] = [
   {
-    text: "灯台",
-    kana: "とうだい",
-    subject: "灯台を守る小さな火",
+    text: "灯守り",
+    kana: "ひもり",
+    subject: "灯台を守る若い灯守り",
     paletteId: "ember",
-    words: ["灯台", "灯", "火", "港", "窓", "夜"],
+    words: ["灯台", "灯", "火", "港", "窓", "夜", "守る"],
+    figureKind: "human",
+  },
+  {
+    text: "星読み",
+    kana: "ほしよみ",
+    subject: "星の巡りを読む老いた星読み",
+    paletteId: "violet",
+    words: ["星", "月", "夜", "読み", "占い", "空"],
+    figureKind: "human",
+  },
+  {
+    text: "羊飼い",
+    kana: "ひつじかい",
+    subject: "夜の草原を歩く羊飼い",
+    paletteId: "jade",
+    words: ["羊", "草原", "牧場", "丘", "夜", "旅"],
+    figureKind: "human",
+  },
+  {
+    text: "旅人",
+    kana: "たびびと",
+    subject: "海沿いの道をゆく旅人",
+    paletteId: "tide",
+    words: ["旅", "道", "出発", "航海", "橋", "帰り"],
+    figureKind: "human",
+  },
+  {
+    text: "漁師",
+    kana: "りょうし",
+    subject: "夜の海に舟を出す漁師",
+    paletteId: "tide",
+    words: ["漁", "海", "舟", "潮", "網", "港"],
+    figureKind: "human",
+  },
+  {
+    text: "狩人",
+    kana: "かりゅうど",
+    subject: "森の奥へ分け入る狩人",
+    paletteId: "ember",
+    words: ["狩", "森", "弓", "矢", "獣", "山"],
+    figureKind: "human",
+  },
+  {
+    text: "笛吹き",
+    kana: "ふえふき",
+    subject: "月に笛を吹く笛吹き",
+    paletteId: "rose",
+    words: ["笛", "音", "歌", "春", "祭り", "月"],
+    figureKind: "human",
+  },
+  {
+    text: "機織り",
+    kana: "はたおり",
+    subject: "星の糸を織る機織り",
+    paletteId: "violet",
+    words: ["糸", "織", "布", "星", "手", "夜"],
+    figureKind: "human",
+  },
+  {
+    text: "薬師",
+    kana: "くすし",
+    subject: "森の草を摘む薬師",
+    paletteId: "jade",
+    words: ["薬", "森", "草", "癒し", "壺", "山"],
+    figureKind: "human",
+  },
+  {
+    text: "渡し守",
+    kana: "わたしもり",
+    subject: "川のほとりの渡し守",
+    paletteId: "tide",
+    words: ["川", "渡る", "舟", "岸", "橋", "水"],
+    figureKind: "human",
+  },
+  {
+    text: "舞い手",
+    kana: "まいて",
+    subject: "夜の祭りに舞う舞い手",
+    paletteId: "rose",
+    words: ["舞", "祭り", "夜", "衣", "輪", "歌"],
+    figureKind: "human",
+  },
+  {
+    text: "祈り手",
+    kana: "いのりて",
+    subject: "星に願いを捧げる祈り手",
+    paletteId: "astral",
+    words: ["祈り", "星", "月", "神殿", "願い", "夜"],
+    figureKind: "human",
   },
   {
     text: "鯨",
     kana: "くじら",
     subject: "海を渡る若い鯨",
     paletteId: "tide",
-    words: ["鯨", "海", "潮", "波", "遠洋"],
-  },
-  {
-    text: "舟",
-    kana: "ふね",
-    subject: "星を積んだ小舟",
-    paletteId: "tide",
-    words: ["舟", "船", "航海", "旅", "出発"],
+    words: ["鯨", "海", "潮", "波", "遠洋", "舟"],
+    figureKind: "whale",
   },
   {
     text: "狐",
     kana: "きつね",
     subject: "秋の森を抜ける狐",
     paletteId: "ember",
-    words: ["狐", "きつね", "森", "秋", "実り"],
-  },
-  {
-    text: "龍",
-    kana: "りゅう",
-    subject: "雨を呼ぶ細い龍",
-    paletteId: "violet",
-    words: ["龍", "竜", "雨", "雷", "天"],
-  },
-  {
-    text: "鳥",
-    kana: "とり",
-    subject: "夜を渡る鳥",
-    paletteId: "astral",
-    words: ["鳥", "空", "風", "翼", "渡り"],
-  },
-  {
-    text: "花",
-    kana: "はな",
-    subject: "庭に咲く宵の花",
-    paletteId: "rose",
-    words: ["花", "春", "庭", "咲", "実"],
-  },
-  {
-    text: "冠",
-    kana: "かんむり",
-    subject: "誓いを宿す冠",
-    paletteId: "astral",
-    words: ["王", "冠", "誓い", "勝利"],
+    words: ["狐", "きつね", "森", "秋", "実り", "山"],
+    figureKind: "fox",
   },
   {
     text: "鹿",
     kana: "しか",
     subject: "静かな森の鹿",
     paletteId: "jade",
-    words: ["鹿", "森", "山", "静けさ"],
-  },
-  {
-    text: "鍵",
-    kana: "かぎ",
-    subject: "記憶を開く鍵",
-    paletteId: "jade",
-    words: ["鍵", "扉", "秘密", "記憶"],
-  },
-  {
-    text: "月",
-    kana: "つき",
-    subject: "欠けた月を待つ者",
-    paletteId: "violet",
-    words: ["月", "夜", "満ち欠け", "銀"],
-  },
-  {
-    text: "猫",
-    kana: "ねこ",
-    subject: "窓辺で眠る猫",
-    paletteId: "astral",
-    words: ["猫", "家", "窓辺", "眠り"],
-  },
-  {
-    text: "蝶",
-    kana: "ちょう",
-    subject: "夢を運ぶ蝶",
-    paletteId: "rose",
-    words: ["蝶", "夢", "変身"],
-  },
-  {
-    text: "山",
-    kana: "やま",
-    subject: "遠い峰の稜線",
-    paletteId: "jade",
-    words: ["山", "峰", "谷", "遠景"],
-  },
-  {
-    text: "魚",
-    kana: "さかな",
-    subject: "水底を光る魚",
-    paletteId: "tide",
-    words: ["魚", "水", "川", "海"],
-  },
-  {
-    text: "瞳",
-    kana: "ひとみ",
-    subject: "星を見つめる瞳",
-    paletteId: "violet",
-    words: ["目", "眼", "見る", "瞳", "星"],
-  },
-  {
-    text: "鏡",
-    kana: "かがみ",
-    subject: "夜を映す古い鏡",
-    paletteId: "astral",
-    words: ["鏡", "映す", "秘密"],
-  },
-  {
-    text: "真珠",
-    kana: "しんじゅ",
-    subject: "余白に落ちた真珠",
-    paletteId: "rose",
-    words: ["真珠", "貝", "海", "光"],
-  },
-  {
-    text: "種",
-    kana: "たね",
-    subject: "次の春を待つ種",
-    paletteId: "jade",
-    words: ["種", "芽", "春", "実り"],
-  },
-  {
-    text: "窓",
-    kana: "まど",
-    subject: "遠い家の窓",
-    paletteId: "ember",
-    words: ["窓", "家", "灯", "帰り"],
-  },
-  {
-    text: "木",
-    kana: "き",
-    subject: "芽吹きはじめた古い木",
-    paletteId: "jade",
-    words: ["木", "樹", "森", "芽"],
-  },
-  {
-    text: "天秤",
-    kana: "てんびん",
-    subject: "星を量る古い天秤",
-    paletteId: "astral",
-    words: ["天秤", "量る", "均衡", "誓い"],
-  },
-  {
-    text: "珊瑚",
-    kana: "さんご",
-    subject: "夜の海に育つ珊瑚",
-    paletteId: "rose",
-    words: ["珊瑚", "海", "潮", "島"],
+    words: ["鹿", "森", "山", "静けさ", "角", "草"],
+    figureKind: "deer",
   },
   {
     text: "梟",
     kana: "ふくろう",
     subject: "枝先で夜を見張る梟",
     paletteId: "violet",
-    words: ["梟", "森", "夜", "見張る"],
+    words: ["梟", "森", "夜", "見張る", "月", "枝"],
+    figureKind: "owl",
   },
   {
-    text: "蔦",
-    kana: "つた",
-    subject: "古い壁を這う蔦",
-    paletteId: "jade",
-    words: ["蔦", "森", "壁", "絡む"],
-  },
-  {
-    text: "蜘蛛",
-    kana: "くも",
-    subject: "夜の糸を張る蜘蛛",
+    text: "龍",
+    kana: "りゅう",
+    subject: "雨を呼ぶ細い龍",
     paletteId: "violet",
-    words: ["蜘蛛", "糸", "網", "夜"],
+    words: ["龍", "竜", "雨", "雷", "天", "雲"],
+    figureKind: "dragon",
   },
   {
-    text: "蛍",
-    kana: "ほたる",
-    subject: "岸辺を巡る蛍",
-    paletteId: "ember",
-    words: ["蛍", "夏", "岸", "光"],
-  },
-  {
-    text: "貝",
-    kana: "かい",
-    subject: "潮騒を閉じ込めた貝",
-    paletteId: "rose",
-    words: ["貝", "海", "潮", "真珠"],
-  },
-  {
-    text: "梯子",
-    kana: "はしご",
-    subject: "星へかかる梯子",
-    paletteId: "jade",
-    words: ["梯子", "空", "登る", "塔"],
-  },
-  {
-    text: "橋",
-    kana: "はし",
-    subject: "夜を渡る細い橋",
-    paletteId: "jade",
-    words: ["橋", "渡る", "岸", "川"],
-  },
-  {
-    text: "矢",
-    kana: "や",
-    subject: "空を切る一本の矢",
-    paletteId: "ember",
-    words: ["矢", "弓", "射る", "的"],
-  },
-  {
-    text: "槍",
-    kana: "やり",
-    subject: "夜を貫く銀の槍",
-    paletteId: "violet",
-    words: ["槍", "騎士", "銀", "夜"],
-  },
-  {
-    text: "実",
-    kana: "み",
-    subject: "秋に熟す小さな実",
-    paletteId: "rose",
-    words: ["実", "秋", "実り", "森"],
-  },
-  {
-    text: "鈴",
-    kana: "すず",
-    subject: "遠くで鳴る小さな鈴",
+    text: "鳥",
+    kana: "とり",
+    subject: "夜を渡る鳥",
     paletteId: "astral",
-    words: ["鈴", "音", "鳴る", "祈り"],
+    words: ["鳥", "空", "風", "翼", "渡り", "羽"],
+    figureKind: "bird",
   },
   {
-    text: "帆",
-    kana: "ほ",
-    subject: "風を待つ帆",
-    paletteId: "tide",
-    words: ["帆", "舟", "風", "港"],
-  },
-  {
-    text: "弓",
-    kana: "ゆみ",
-    subject: "弧を描く古い弓",
-    paletteId: "ember",
-    words: ["弓", "矢", "射る", "月"],
-  },
-  {
-    text: "釣り針",
-    kana: "つりばり",
-    subject: "星を釣る銀の針",
-    paletteId: "tide",
-    words: ["釣り", "針", "海", "月"],
-  },
-  {
-    text: "三日月",
-    kana: "みかづき",
-    subject: "空に引かれた三日月",
-    paletteId: "violet",
-    words: ["三日月", "月", "欠け", "夜"],
-  },
-  {
-    text: "灯",
-    kana: "あかり",
-    subject: "遠くで守られる灯",
-    paletteId: "ember",
-    words: ["灯", "火", "窓", "帰り"],
-  },
-  {
-    text: "島",
-    kana: "しま",
-    subject: "海に浮かぶ小さな島",
-    paletteId: "tide",
-    words: ["島", "海", "孤", "岸"],
-  },
-  {
-    text: "砂時計",
-    kana: "すなどけい",
-    subject: "夜を量る砂時計",
-    paletteId: "violet",
-    words: ["砂時計", "時間", "夜", "砂"],
-  },
-  {
-    text: "翼",
-    kana: "つばさ",
-    subject: "夜を滑る翼",
+    text: "猫",
+    kana: "ねこ",
+    subject: "窓辺で眠る猫",
     paletteId: "astral",
-    words: ["翼", "鳥", "風", "空"],
+    words: ["猫", "家", "窓辺", "眠り", "月", "夜"],
+    figureKind: "cat",
   },
   {
-    text: "岸",
-    kana: "きし",
-    subject: "遠い岸辺",
+    text: "魚",
+    kana: "さかな",
+    subject: "水底を光る魚",
     paletteId: "tide",
-    words: ["岸", "海", "波", "帰り"],
+    words: ["魚", "水", "川", "海", "潮", "鱗"],
+    figureKind: "fish",
   },
   {
-    text: "柱",
-    kana: "はしら",
-    subject: "天を支える柱",
-    paletteId: "violet",
-    words: ["柱", "塔", "支える", "天"],
+    text: "狼",
+    kana: "おおかみ",
+    subject: "月に遠吠えする狼",
+    paletteId: "astral",
+    words: ["狼", "森", "月", "遠吠え", "雪", "山"],
+    figureKind: "wolf",
   },
   {
-    text: "雨",
-    kana: "あめ",
-    subject: "静かに降る雨",
-    paletteId: "tide",
-    words: ["雨", "雲", "雷", "しずく"],
+    text: "馬",
+    kana: "うま",
+    subject: "草原を駆ける馬",
+    paletteId: "ember",
+    words: ["馬", "草原", "駆ける", "旅", "風", "丘"],
+    figureKind: "horse",
   },
   {
-    text: "坂",
-    kana: "さか",
-    subject: "星へ続く坂",
-    paletteId: "jade",
-    words: ["坂", "道", "登る", "丘"],
-  },
-  {
-    text: "舵",
-    kana: "かじ",
-    subject: "斜めに進む舵",
-    paletteId: "tide",
-    words: ["舵", "舟", "航海", "進む"],
-  },
-  {
-    text: "巣",
-    kana: "す",
-    subject: "小さな星の巣",
+    text: "兎",
+    kana: "うさぎ",
+    subject: "月を見上げる兎",
     paletteId: "rose",
-    words: ["巣", "鳥", "卵", "家"],
+    words: ["兎", "月", "森", "耳", "春", "草"],
+    figureKind: "rabbit",
   },
   {
-    text: "玉",
-    kana: "たま",
-    subject: "手のひらに残る玉",
-    paletteId: "astral",
-    words: ["玉", "光", "手", "宝"],
+    text: "熊",
+    kana: "くま",
+    subject: "冬を待つ熊",
+    paletteId: "jade",
+    words: ["熊", "森", "山", "冬眠", "洞", "木"],
+    figureKind: "bear",
   },
   {
-    text: "流星",
-    kana: "りゅうせい",
-    subject: "夜を走る流星",
-    paletteId: "violet",
-    words: ["流星", "夜", "走る", "光"],
+    text: "蛇",
+    kana: "へび",
+    subject: "草むらを抜ける蛇",
+    paletteId: "jade",
+    words: ["蛇", "森", "草", "脱皮", "水", "夜"],
+    figureKind: "serpent",
   },
 ];
 
@@ -510,21 +364,53 @@ function nounPool(...texts: string[]): SubjectNoun[] {
 }
 
 /**
- * Concrete things each drawing gesture can resemble. Every pool is made of
- * animals, plants, natural objects or tools, so a branch never becomes
- * "枝座" and a separate group never becomes "群れ座".
+ * Characters each drawing gesture can resemble. Every pool is made of people
+ * or animals, so a branch never becomes "枝座" and a separate group never
+ * becomes "群れ座".
  */
 const SHAPE_NOUN_POOLS: Record<ShapeNounKey, SubjectNoun[]> = {
-  cycle: nounPool("冠", "月", "花", "瞳", "鏡", "貝", "鈴"),
-  branch: nounPool("鹿", "龍", "木", "鍵", "梟", "珊瑚", "狐", "蔦", "蜘蛛"),
-  manyParts: nounPool("鳥", "魚", "蝶", "島", "蛍", "鯨", "舟", "珊瑚", "猫"),
-  isolated: nounPool("灯", "真珠", "種", "窓", "月", "猫"),
-  arc: nounPool("弓", "三日月", "釣り針", "橋", "帆", "鯨", "龍"),
-  horizontal: nounPool("帆", "橋", "舟", "翼", "岸", "鯨", "山", "魚"),
-  vertical: nounPool("塔", "灯", "柱", "梯子", "雨", "木", "槍", "窓", "砂時計"),
-  diagonal: nounPool("矢", "坂", "舵", "槍", "流星", "鳥"),
-  compact: nounPool("巣", "実", "玉", "瞳", "貝", "真珠", "種", "鈴", "砂時計"),
-  default: nounPool("灯", "種", "貝", "蝶", "鹿", "魚", "月", "舟", "鍵", "花", "猫", "鳥"),
+  cycle: nounPool(
+    "梟",
+    "蛇",
+    "龍",
+    "猫",
+    "機織り",
+    "舞い手",
+    "祈り手",
+    "星読み",
+  ),
+  branch: nounPool("鹿", "龍", "梟", "狐", "狼", "狩人", "薬師", "灯守り"),
+  manyParts: nounPool(
+    "鳥",
+    "魚",
+    "狐",
+    "兎",
+    "旅人",
+    "羊飼い",
+    "漁師",
+    "舞い手",
+    "鯨",
+  ),
+  isolated: nounPool("灯守り", "星読み", "祈り手", "猫", "梟", "兎"),
+  arc: nounPool("鯨", "魚", "龍", "蛇", "鳥", "渡し守", "漁師"),
+  horizontal: nounPool("鯨", "魚", "馬", "旅人", "狐", "狼", "羊飼い"),
+  vertical: nounPool("灯守り", "星読み", "鹿", "龍", "梟", "祈り手", "薬師"),
+  diagonal: nounPool("鳥", "龍", "蛇", "狩人", "舞い手", "旅人"),
+  compact: nounPool("猫", "兎", "梟", "狐", "機織り", "薬師"),
+  default: nounPool(
+    "灯守り",
+    "星読み",
+    "鹿",
+    "狐",
+    "梟",
+    "鯨",
+    "鳥",
+    "猫",
+    "旅人",
+    "羊飼い",
+    "龍",
+    "魚",
+  ),
 };
 
 function pickNoun(
@@ -650,6 +536,16 @@ function shapeEpithet(analysis: ShapeAnalysis): string | null {
   return null;
 }
 
+function pickPrefix(noun: SubjectNoun, rng: () => number) {
+  const pool = PREFIXES.filter((prefix) => prefix.text !== noun.text);
+  return pool[Math.floor(rng() * pool.length)] ?? PREFIXES[0];
+}
+
+function pickSuffix(noun: SubjectNoun, rng: () => number) {
+  const pool = SUFFIXES.filter((suffix) => suffix.text !== noun.text);
+  return pool[Math.floor(rng() * pool.length)] ?? SUFFIXES[0];
+}
+
 function buildName(
   noun: SubjectNoun,
   rng: () => number,
@@ -661,13 +557,13 @@ function buildName(
   let candidate = { name: "", reading: "" };
 
   if (pattern === 0) {
-    const prefix = PREFIXES[Math.floor(rng() * PREFIXES.length)];
+    const prefix = pickPrefix(noun, rng);
     candidate = {
       name: `${prefix.text}の${noun.text}`,
       reading: `${prefix.kana}の${noun.kana}`,
     };
   } else if (pattern === 1) {
-    const suffix = SUFFIXES[Math.floor(rng() * SUFFIXES.length)];
+    const suffix = pickSuffix(noun, rng);
     candidate = {
       name: `${noun.text}の${suffix.text}`,
       reading: `${noun.kana}の${suffix.kana}`,
@@ -681,7 +577,7 @@ function buildName(
   }
 
   if (charLength(candidate.name) < 2 || charLength(candidate.name) > 11) {
-    const prefix = PREFIXES[Math.floor(rng() * PREFIXES.length)];
+    const prefix = pickPrefix(noun, rng);
     candidate = {
       name: `${prefix.text}の${noun.text}`,
       reading: `${prefix.kana}の${noun.kana}`,
@@ -742,6 +638,8 @@ export function buildFallback(input: FallbackInput): ConstellationResult {
   const analysis = analyzeShape(stars, figureEdges, aspect);
 
   const noun = chooseSubjectNoun(theme, topology, analysis, rng);
+  const figureKind = noun.figureKind;
+  const figurePose = suggestFigurePose(analysis, figureKind, rng);
   const lineStyle: LineStyle = suggestLineStyle(analysis);
   const paletteId = PALETTE_IDS.includes(noun.paletteId)
     ? noun.paletteId
@@ -780,6 +678,8 @@ export function buildFallback(input: FallbackInput): ConstellationResult {
     name,
     reading,
     subject,
+    figureKind,
+    figurePose,
     lineStyle,
     paletteId,
     epithet,

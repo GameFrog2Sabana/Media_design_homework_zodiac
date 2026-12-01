@@ -584,36 +584,36 @@ export function shapeNameHints(analysis: ShapeAnalysis): string[] {
 
   // Read the specific gesture first so its concrete metaphor survives the
   // hint limit even when the drawing also has a strong orientation.
-  if (hasKind("branch")) add("鹿", "龍", "木", "鍵", "梟", "珊瑚", "蔦");
-  if (hasKind("cycle")) add("冠", "月", "花", "瞳", "鏡", "貝");
-  if (hasPath("arc")) add("弓", "三日月", "釣り針", "橋", "帆");
+  if (hasKind("branch")) add("鹿", "龍", "梟", "狐", "狼", "狩人", "薬師");
+  if (hasKind("cycle")) add("梟", "蛇", "龍", "猫", "機織り", "舞い手");
+  if (hasPath("arc")) add("鯨", "魚", "龍", "蛇", "鳥", "渡し守");
   if (analysis.hasLines && analysis.isolated.length > 0) {
-    add("灯", "真珠", "種", "窓");
+    add("灯守り", "星読み", "祈り手", "猫", "兎");
   }
   if (
     analysis.components.length >= 2 ||
     (!analysis.hasLines && analysis.clusters.length >= 2)
   ) {
-    add("鳥", "魚", "蝶", "島", "蛍");
+    add("鳥", "魚", "狐", "兎", "旅人", "羊飼い", "舞い手");
   }
 
   if (analysis.orientation === "horizontal") {
-    add("帆", "橋", "舟", "翼", "岸", "鯨");
+    add("鯨", "魚", "馬", "旅人", "狐", "狼");
   }
   if (analysis.orientation === "vertical") {
-    add("塔", "灯", "柱", "梯子", "木", "槍");
+    add("灯守り", "星読み", "鹿", "龍", "梟", "祈り手");
   }
   if (analysis.orientation === "diagonal") {
-    add("矢", "坂", "舵", "槍", "流星", "鳥");
+    add("鳥", "龍", "蛇", "狩人", "舞い手", "旅人");
   }
   if (analysis.orientation === "compact") {
-    add("巣", "実", "玉", "瞳", "貝", "鈴");
+    add("猫", "兎", "梟", "狐", "機織り", "薬師");
   }
   if (analysis.orientation === "balanced") {
-    add("鏡", "鈴", "鍵", "庭", "門");
+    add("灯守り", "星読み", "鹿", "梟", "旅人");
   }
-  if (analysis.density === "tight") add("巣", "実", "真珠");
-  if (analysis.density === "scattered") add("野", "海", "島", "蛍");
+  if (analysis.density === "tight") add("猫", "兎", "梟");
+  if (analysis.density === "scattered") add("鳥", "鯨", "狼", "羊飼い", "旅人");
 
   return [...hints].slice(0, 10);
 }

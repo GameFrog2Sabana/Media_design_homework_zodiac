@@ -9,6 +9,7 @@ import {
   ValidationError,
 } from "@/lib/validation";
 import { sameEdgeSet } from "@/lib/edges";
+import { isFigureKind, isFigurePose } from "@/lib/figure";
 import type { ApiGenerateRequest } from "@/lib/types";
 
 const stars = [
@@ -142,8 +143,10 @@ describe("name and reading checks", () => {
     expect(isAcceptableName("三又の枝座")).toBe(false);
     expect(isAcceptableName("群れ座")).toBe(false);
     expect(isAcceptableName("孤星座")).toBe(false);
+    expect(isAcceptableName("灯台座")).toBe(false);
     expect(isAcceptableName("枝の鹿座")).toBe(true);
     expect(isAcceptableName("群れの鳥座")).toBe(true);
+    expect(isAcceptableName("灯台の狐座")).toBe(true);
   });
 
   it("requires kana readings", () => {
@@ -166,6 +169,8 @@ describe("coerceConstellationResult", () => {
       name: "灯守りの鯨座",
       reading: "ひもりのくじらざ",
       subject: "灯台を守る若い鯨",
+      figureKind: "whale",
+      figurePose: "swimming",
       lineStyle: "radial",
       paletteId: "tide",
       epithet: "夜を渡る星座",
@@ -184,6 +189,8 @@ describe("coerceConstellationResult", () => {
         name: "灯守りの鯨座",
         reading: "ひもりのくじらざ",
         subject: "灯台を守る若い鯨",
+        figureKind: "whale",
+        figurePose: "swimming",
         lineStyle: "radial",
         paletteId: "tide",
         epithet: "夜を渡る星座",
@@ -202,6 +209,20 @@ describe("coerceConstellationResult", () => {
     expect(outcome.result.lineStyle).toBe("radial");
     expect(outcome.repaired).toBe(false);
     expect(outcome.result.figureEdges).toEqual([[0, 1]]);
+  });
+
+  it("repairs missing figure fields from the graph", () => {
+    const model: Record<string, unknown> = validModel([[0, 1]]);
+    delete model.figureKind;
+    delete model.figurePose;
+
+    const outcome = coerceConstellationResult(model, context);
+
+    expect(outcome.repaired).toBe(true);
+    expect(outcome.rejectedFields).toContain("figureKind");
+    expect(outcome.rejectedFields).toContain("figurePose");
+    expect(isFigureKind(outcome.result.figureKind)).toBe(true);
+    expect(isFigurePose(outcome.result.figurePose)).toBe(true);
   });
 
   it("replaces model edges with the user's sketch and flags the field", () => {
@@ -297,6 +318,8 @@ describe("coerceConstellationResult", () => {
         name: "灯守りの鯨座",
         reading: "ひもりのくじらざ",
         subject: "灯台を守る若い鯨",
+        figureKind: "whale",
+        figurePose: "swimming",
         lineStyle: "radial",
         paletteId: "tide",
         epithet: "夜を渡る星座",
@@ -343,6 +366,8 @@ describe("coerceConstellationResult", () => {
         name: "灯守りの鯨座",
         reading: "ひもりのくじらざ",
         subject: "灯台を守る若い鯨",
+        figureKind: "whale",
+        figurePose: "swimming",
         lineStyle: "radial",
         paletteId: "tide",
         epithet: "夜を渡る星座",
@@ -370,6 +395,8 @@ describe("coerceConstellationResult", () => {
         name: "灯守りの鯨座",
         reading: "ひもりのくじらざ",
         subject: "灯台を守る若い鯨",
+        figureKind: "whale",
+        figurePose: "swimming",
         lineStyle: "radial",
         paletteId: "tide",
         epithet: "夜を渡る星座",
@@ -391,6 +418,8 @@ describe("coerceConstellationResult", () => {
         name: "灯守りの鯨",
         reading: "ひもりのくじら",
         subject: "灯台を守る若い鯨",
+        figureKind: "whale",
+        figurePose: "swimming",
         lineStyle: "radial",
         paletteId: "tide",
         epithet: "夜を渡る星座",

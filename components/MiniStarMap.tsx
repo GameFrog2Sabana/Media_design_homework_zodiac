@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { decorativeStars, layoutStarMap } from "@/lib/art";
+import { figureKindLabel } from "@/lib/figure";
 import { getLineStyle } from "@/lib/lineStyle";
 import { getPalette } from "@/lib/palettes";
 import type { FigureEdge, Point } from "@/lib/types";
@@ -12,6 +13,8 @@ interface MiniStarMapProps {
   figureEdges: FigureEdge[];
   paletteId: string;
   lineStyle?: string;
+  figureKind?: string;
+  figurePose?: string;
   seedKey?: string;
   className?: string;
   compact?: boolean;
@@ -23,6 +26,8 @@ export default function MiniStarMap({
   figureEdges,
   paletteId,
   lineStyle,
+  figureKind,
+  figurePose,
   seedKey = "",
   className,
   compact = false,
@@ -39,6 +44,8 @@ export default function MiniStarMap({
     seedKey,
     figureEdges,
     style.id,
+    figureKind,
+    figurePose,
   );
   const dust = decorativeStars(box, layout.seed + 11, compact ? 26 : 46);
 
@@ -47,7 +54,9 @@ export default function MiniStarMap({
       className={className}
       viewBox="0 0 360 360"
       role="img"
-      aria-label={`${style.label}の刻線で描いた星座図`}
+      aria-label={`${style.label}の刻線で描いた${figureKindLabel(
+        layout.figure.kind,
+      )}の星座図`}
     >
       <defs>
         <linearGradient id={`bg-${id}`} x1="0" y1="0" x2="1" y2="1">
@@ -131,6 +140,29 @@ export default function MiniStarMap({
             opacity={halo.opacity}
           />
         ))}
+
+        <g
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {layout.figure.marks.map((mark, index) => {
+            const filled = mark.role === "fill" || mark.role === "glow";
+            const eye = mark.role === "eye";
+            return (
+              <path
+                key={`f-${index}`}
+                d={mark.d}
+                fill={filled || eye ? (eye ? palette.star : palette.secondary) : "none"}
+                fillOpacity={filled || eye ? mark.opacity : undefined}
+                stroke={filled ? "none" : eye ? palette.star : palette.secondary}
+                strokeWidth={mark.width ?? 1}
+                strokeOpacity={filled ? undefined : mark.opacity}
+                strokeDasharray={mark.dash}
+              />
+            );
+          })}
+        </g>
 
         {figureEdges.map(([a, b], index) => {
           const start = layout.points[a];

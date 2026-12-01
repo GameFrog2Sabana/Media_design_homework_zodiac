@@ -1,4 +1,5 @@
 import { decorativeStars, layoutStarMap } from "./art";
+import { figureKindLabel } from "./figure";
 import { displaySubject } from "./legacy";
 import { getLineStyle } from "./lineStyle";
 import { getPalette } from "./palettes";
@@ -50,6 +51,8 @@ export function createShareSvg(item: GalleryItem): string {
     item.id,
     item.result.figureEdges,
     style.id,
+    item.result.figureKind,
+    item.result.figurePose,
   );
   const dust = decorativeStars(mapBox, layout.seed + 7, 70);
   const story = Array.from(item.result.story).slice(0, 200).join("");
@@ -95,6 +98,23 @@ export function createShareSvg(item: GalleryItem): string {
             : ""
         } opacity="${halo.opacity.toFixed(2)}"/>`,
     )
+    .join("");
+
+  const figureSvg = layout.figure.marks
+    .map((mark) => {
+      const filled = mark.role === "fill" || mark.role === "glow";
+      const eye = mark.role === "eye";
+      const fill = eye ? palette.star : palette.secondary;
+      return `<path d="${mark.d}" fill="${
+        filled || eye ? fill : "none"
+      }" fill-opacity="${filled || eye ? mark.opacity.toFixed(2) : "0"}" stroke="${
+        filled ? "none" : eye ? palette.star : palette.secondary
+      }" stroke-width="${((mark.width ?? 1) * 1.9).toFixed(
+        2,
+      )}" stroke-linecap="round" stroke-linejoin="round"${
+        mark.dash ? ` stroke-dasharray="${mark.dash}"` : ""
+      } stroke-opacity="${filled ? "0" : mark.opacity.toFixed(2)}"/>`;
+    })
     .join("");
 
   const edgeSvg = item.result.figureEdges
@@ -193,6 +213,7 @@ export function createShareSvg(item: GalleryItem): string {
   }" fill="none" stroke="${palette.primary}" stroke-width="1" opacity="0.08"/>
   ${engravingSvg}
   ${haloSvg}
+  ${figureSvg}
   ${dustSvg}
   ${edgeSvg}
   ${starSvg}
@@ -238,7 +259,7 @@ export function createShareSvg(item: GalleryItem): string {
   }" stroke-width="1" opacity="0.16"/>
   <text x="120" y="1558" font-family="'Inter','Helvetica Neue',sans-serif" font-size="17" letter-spacing="3" fill="${
     palette.star
-  }" opacity="0.56">FIGURE / ${styleLabel}　　${keywords}</text>
+  }" opacity="0.56">FIGURE / ${figureKindLabel(layout.figure.kind)} / ${styleLabel}　　${keywords}</text>
   <text x="960" y="1558" text-anchor="end" font-family="'Inter','Helvetica Neue',sans-serif" font-size="17" letter-spacing="2" fill="${
     palette.star
   }" opacity="0.42">${escapeXml(date)}</text>

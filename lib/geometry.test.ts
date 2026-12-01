@@ -210,7 +210,7 @@ describe("buildFallback", () => {
       ],
       branchStars.length,
     );
-    const branchNouns = ["鹿", "龍", "木", "鍵", "梟", "珊瑚", "狐", "蔦", "蜘蛛"];
+    const branchNouns = ["鹿", "龍", "梟", "狐", "狼", "狩人", "薬師", "灯守り"];
     const names = Array.from({ length: 18 }, (_, index) => {
       const result = buildFallback({
         stars: branchStars,

@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import { displaySubject } from "@/lib/legacy";
+import { figureKindLabel, figurePoseLabel } from "@/lib/figure";
 import { getLineStyle } from "@/lib/lineStyle";
 import { getPalette } from "@/lib/palettes";
 import { analyzeShape } from "@/lib/shape";
@@ -83,6 +84,11 @@ export default function ResultPanel({
   const palette = getPalette(item.result.paletteId);
   const style = getLineStyle(item.result.lineStyle);
   const subject = displaySubject(item.result.subject, item.result.motif);
+  const figureLabel = item.result.figureKind
+    ? [figureKindLabel(item.result.figureKind), figurePoseLabel(item.result.figurePose)]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
   const rating = item.rating ?? 0;
   const activeRating = hoverRating || rating;
   const figureNumber = useMemo(
@@ -159,6 +165,8 @@ export default function ResultPanel({
                 figureEdges={item.result.figureEdges}
                 paletteId={item.result.paletteId}
                 lineStyle={style.id}
+                figureKind={item.result.figureKind}
+                figurePose={item.result.figurePose}
                 seedKey={item.id}
                 className="result-map"
               />
@@ -172,7 +180,7 @@ export default function ResultPanel({
                 {item.stars.length} STARS / {item.result.figureEdges.length}{" "}
                 {item.result.figureEdges.length === 1 ? "LINE" : "LINES"}
               </span>
-              <span>FIGURE · {style.label}</span>
+              <span>FIGURE · {figureLabel ?? style.label}</span>
             </div>
           </div>
 

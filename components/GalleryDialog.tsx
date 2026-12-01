@@ -167,6 +167,8 @@ export default function GalleryDialog({
                             figureEdges={item.result.figureEdges}
                             paletteId={item.result.paletteId}
                             lineStyle={style.id}
+                            figureKind={item.result.figureKind}
+                            figurePose={item.result.figurePose}
                             seedKey={item.id}
                             className="gallery-map"
                             compact
