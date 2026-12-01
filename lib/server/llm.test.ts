@@ -5,6 +5,7 @@ import {
   getLLMBaseUrl,
   getLLMModel,
   getLLMModels,
+  getLLMThinkingLevel,
 } from "./llm";
 
 const ENV_KEYS = [
@@ -12,6 +13,7 @@ const ENV_KEYS = [
   "LLM_FALLBACK_MODELS",
   "LLM_BASE_URL",
   "LLM_API_STYLE",
+  "LLM_THINKING_LEVEL",
 ] as const;
 
 const originalEnv = Object.fromEntries(
@@ -62,6 +64,17 @@ describe("LLM configuration", () => {
     process.env.LLM_FALLBACK_MODELS = "";
 
     expect(getLLMModels()).toEqual(["gemini-3.6-flash"]);
+  });
+
+  it("defaults Gemini 3 thinking to low and accepts a configured level", () => {
+    delete process.env.LLM_THINKING_LEVEL;
+    expect(getLLMThinkingLevel()).toBe("low");
+
+    process.env.LLM_THINKING_LEVEL = "MEDIUM";
+    expect(getLLMThinkingLevel()).toBe("medium");
+
+    process.env.LLM_THINKING_LEVEL = "extreme";
+    expect(getLLMThinkingLevel()).toBe("low");
   });
 
   it("detects OpenAI-compatible endpoints and honors an explicit style", () => {

@@ -59,6 +59,21 @@ export function isLLMConfigured(): boolean {
   );
 }
 
+const THINKING_LEVELS = ["minimal", "low", "medium", "high", "xhigh"] as const;
+export type LLMThinkingLevel = (typeof THINKING_LEVELS)[number];
+
+/**
+ * Gemini 3 defaults to a high thinking budget, which can exceed the route
+ * timeout before the first token arrives. A low level keeps structured
+ * generation fast; deployments can tune it without a code change.
+ */
+export function getLLMThinkingLevel(): LLMThinkingLevel {
+  const raw = process.env.LLM_THINKING_LEVEL?.trim().toLowerCase();
+  return THINKING_LEVELS.includes(raw as LLMThinkingLevel)
+    ? (raw as LLMThinkingLevel)
+    : "low";
+}
+
 /**
  * Gemini 3 models are served by the Interactions API. OpenAI-compatible
  * servers keep using /chat/completions. We infer the style from the base URL
@@ -238,10 +253,6 @@ async function requestGeminiJson(
     input,
     // This is a one-shot generation; no need to retain it on Google's side.
     store: false,
-    generation_config: {
-      temperature,
-      max_output_tokens: 3072,
-    },
     response_format: {
       type: "text",
       mime_type: "application/json",
@@ -257,11 +268,20 @@ async function requestGeminiJson(
   // quickly enough that the next attempt still fits the route budget.
   for (let index = 0; index < models.length; index += 1) {
     const model = models[index];
+    const generationConfig: Record<string, unknown> = {
+      temperature,
+      max_output_tokens: 3072,
+    };
+    // The Interactions API uses thinking levels for Gemini 3 models. Without
+    // one, the default high budget can outlast the request timeout.
+    if (/^gemini-3(?:\.|$)/.test(model)) {
+      generationConfig.thinking_level = getLLMThinkingLevel();
+    }
     const startedAt = Date.now();
     const { response, text } = await postJSON(
       endpoint,
       { "x-goog-api-key": getAPIKey() },
-      { ...body, model },
+      { ...body, model, generation_config: generationConfig },
     );
 
     if (!response.ok) {
